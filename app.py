@@ -1,277 +1,256 @@
-import math
-import pandas as pd
+from datetime import date, datetime, timedelta, timezone
+
 import streamlit as st
 
-# ==========================================================
-# PTI NOMOR 38 - KALKULATOR KEHADIRAN MAHASISWA
-# Tema: Hitam-Emas | Modern dan Profesional
-# ==========================================================
+# =====================================================================
+# Aplikasi Penghitung Persentase Kehadiran Kuliah dan Syarat Ikut UAS
+# (Countdown) - dibuat dengan Python + Streamlit
+# =====================================================================
 
 st.set_page_config(
-    page_title="Attendly | Kalkulator Kehadiran",
+    page_title="Kehadiran Kuliah & Syarat UAS",
     page_icon="🎓",
     layout="centered",
-    initial_sidebar_state="collapsed"
 )
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
-.stApp {
-    background:
-      radial-gradient(circle at 92% 2%, rgba(212,175,55,.12), transparent 25%),
-      linear-gradient(180deg, #101114 0%, #17181C 55%, #101114 100%);
-    color: #F5F1E6;
-}
-[data-testid="stHeader"] { background: transparent; }
-.block-container { max-width: 900px; padding-top: 1.5rem; padding-bottom: 2rem; }
-
-.hero {
-    background: linear-gradient(125deg, #171717 0%, #29251A 58%, #51401A 100%);
-    border: 1px solid rgba(220,184,76,.48);
-    border-radius: 25px; padding: 28px 23px; color: #FFF;
-    box-shadow: 0 14px 38px rgba(0,0,0,.28);
-    margin-bottom: 23px; position: relative; overflow: hidden;
-}
-.hero:after {
-    content: "✦"; position: absolute; right: 22px; top: -12px;
-    font-size: 120px; color: rgba(226,190,83,.13);
-}
-.hero-top { display: flex; align-items: center; gap: 17px; position: relative; z-index: 1; }
-.hero-art {
-    display: flex; align-items: center; justify-content: center;
-    min-width: 82px; height: 82px; border-radius: 23px;
-    background: rgba(225,190,85,.12);
-    border: 1px solid rgba(225,190,85,.35); font-size: 43px;
-}
-.hero h1 { color: #F2D477; font-size: clamp(28px,5vw,39px); font-weight: 800; margin: 0; letter-spacing: -.8px; }
-.hero p { color: #D8D0BC; margin: 7px 0 0; font-size: 13px; line-height: 1.6; max-width: 570px; }
-.hero-tag {
-    display: inline-block; margin-top: 18px; background: rgba(225,190,85,.12);
-    color: #F2D477; border: 1px solid rgba(225,190,85,.3);
-    border-radius: 30px; padding: 6px 12px; font-size: 11px; font-weight: 700;
-}
-.section-heading { color: #F2D477; font-size: 20px; font-weight: 800; margin: 19px 0 5px; }
-.section-sub { color: #B7B1A3; font-size: 12px; margin-bottom: 13px; }
-.feature-card {
-    background: linear-gradient(145deg,#202125,#191A1D);
-    border: 1px solid rgba(218,181,72,.34); border-radius: 17px;
-    padding: 15px 13px; min-height: 126px;
-    box-shadow: 0 5px 17px rgba(0,0,0,.16);
-}
-.feature-icon {
-    width: 40px; height: 40px; display: flex; align-items: center;
-    justify-content: center; background: rgba(224,187,77,.13);
-    border: 1px solid rgba(224,187,77,.22); border-radius: 12px;
-    font-size: 21px; margin-bottom: 10px;
-}
-.feature-title { color: #F2D477; font-size: 13px; font-weight: 700; }
-.feature-desc { color: #B7B1A3; font-size: 10px; margin-top: 4px; line-height: 1.45; }
-.result-panel {
-    background: linear-gradient(135deg,#242326,#1A1A1B);
-    border: 1px solid rgba(218,181,72,.36);
-    border-radius: 19px; padding: 18px; margin: 12px 0;
-}
-.status-good {
-    background: #173324; border: 1px solid #3E8058;
-    border-radius: 15px; padding: 15px; color: #C8F0D5;
-}
-.status-bad {
-    background: #3A2422; border: 1px solid #96534C;
-    border-radius: 15px; padding: 15px; color: #FFD8D2;
-}
-.status-title { font-size: 17px; font-weight: 800; margin-bottom: 5px; }
-div.stButton > button {
-    width: 100%; border: 0; border-radius: 12px; min-height: 48px;
-    color: #171717; font-weight: 800;
-    background: linear-gradient(100deg,#C49A32,#F2D477);
-    box-shadow: 0 7px 18px rgba(205,166,56,.17);
-}
-div.stButton > button:hover {
-    color: #111; border: 0;
-    background: linear-gradient(100deg,#D5AD49,#FFE69A);
-}
-[data-testid="stMetric"] {
-    background: linear-gradient(145deg,#242529,#1B1C1F);
-    border: 1px solid rgba(218,181,72,.30);
-    border-radius: 15px; padding: 13px;
-    box-shadow: 0 4px 13px rgba(0,0,0,.15);
-}
-[data-testid="stMetricLabel"] { color: #C5BFAF !important; }
-[data-testid="stMetricValue"] { color: #F2D477 !important; font-weight: 800; }
-.stProgress > div > div > div > div {
-    background: linear-gradient(90deg,#B78A27,#F4D779);
-}
-div[data-testid="stExpander"] {
-    background: #202125; border: 1px solid rgba(218,181,72,.3); border-radius: 13px;
-}
-div[data-testid="stExpander"] summary { color: #F2D477; }
-.stMarkdown, label, .stNumberInput label { color: #E9E3D5; }
-input {
-    background-color: #F8F7F2 !important;
-    color: #1D1D1D !important;
-    border-radius: 10px !important;
-}
-[data-testid="stAlert"] { border-radius: 13px; }
-hr { border-color: rgba(218,181,72,.2); }
-.footer { text-align: center; color: #8F897C; font-size: 11px; padding: 22px 0 5px; }
-@media (max-width: 600px) {
-    .hero { padding: 22px 17px; }
-    .hero-art { min-width: 66px; height: 66px; font-size: 34px; }
-    .feature-card { min-height: 119px; }
-}
-</style>
-""", unsafe_allow_html=True)
-
-# HEADER
-st.markdown("""
-<div class="hero">
-  <div class="hero-top">
-    <div class="hero-art">🎓</div>
-    <div>
-      <h1>Attendly</h1>
-      <p>Kalkulator persentase kehadiran mahasiswa dan pemeriksa syarat mengikuti UAS.</p>
-    </div>
-  </div>
-  <div class="hero-tag">✦ SMART ATTENDANCE CHECKER &nbsp; • &nbsp; PTI PROJECT 38</div>
-</div>
-""", unsafe_allow_html=True)
-
-# KARTU FITUR
+# Sedikit gaya agar tampilan lebih rapi di HP maupun desktop
 st.markdown(
-    '<div class="section-heading">✦ Ringkasan Fitur</div>'
-    '<div class="section-sub">Pantau kehadiran kuliah dengan tampilan yang sederhana dan elegan.</div>',
-    unsafe_allow_html=True
+    """
+    <style>
+    .block-container {padding-top: 2rem; padding-bottom: 3rem;}
+    h1 {font-size: 1.7rem !important; line-height: 1.3 !important;}
+    div[data-testid="stMetric"] {
+        background: rgba(128, 128, 128, 0.08);
+        border-radius: 12px;
+        padding: 12px 14px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
 )
 
-c1, c2, c3 = st.columns(3)
-features = [
-    (c1, "🗓️", "Data Pertemuan", "Masukkan total jadwal kuliah."),
-    (c2, "🙋", "Catatan Hadir", "Hitung jumlah hadir dan absen."),
-    (c3, "🏆", "Cek Syarat UAS", "Periksa batas minimal kehadiran.")
+HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+BULAN = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ]
-for col, icon, title, desc in features:
-    with col:
-        st.markdown(
-            f'<div class="feature-card"><div class="feature-icon">{icon}</div>'
-            f'<div class="feature-title">{title}</div><div class="feature-desc">{desc}</div></div>',
-            unsafe_allow_html=True
-        )
 
-# INPUT
-st.markdown(
-    '<div class="section-heading">📝 Masukkan Data Kehadiran</div>'
-    '<div class="section-sub">Isi data sesuai jumlah pertemuan dan catatan kuliah kamu.</div>',
-    unsafe_allow_html=True
+
+def tanggal_lengkap(d: date) -> str:
+    """Contoh: Senin, 12 Januari 2027"""
+    return f"{HARI[d.weekday()]}, {d.day} {BULAN[d.month - 1]} {d.year}"
+
+
+def tanggal_singkat(d: date) -> str:
+    """Contoh: 12 Jan 2027"""
+    return f"{d.day} {BULAN[d.month - 1][:3]} {d.year}"
+
+
+def hari_ini_wib() -> date:
+    """Tanggal hari ini menurut WIB (UTC+7), supaya countdown akurat
+    walaupun server Streamlit Cloud memakai zona waktu UTC."""
+    return datetime.now(timezone(timedelta(hours=7))).date()
+
+
+# =====================================================================
+# Judul
+# =====================================================================
+st.title(
+    "🎓 Aplikasi Penghitung Persentase Kehadiran Kuliah "
+    "dan Syarat Ikut UAS (Countdown)"
 )
+st.caption(
+    "Isi data mata kuliahmu, lalu lihat persentase kehadiran, "
+    "status syarat UAS, dan hitung mundur menuju UAS."
+)
+
+# =====================================================================
+# 1. Input data
+# =====================================================================
+st.subheader("📝 Data Mata Kuliah")
 
 with st.container(border=True):
-    total = st.number_input(
-        "Total pertemuan kuliah", min_value=1, max_value=1000,
-        value=16, step=1, help="Jumlah seluruh pertemuan yang dihitung."
+    nama_mk = st.text_input("Nama mata kuliah", value="Pengantar Teknologi Informasi")
+    nama_mk = nama_mk.strip() or "Mata kuliah ini"
+
+    kol1, kol2 = st.columns(2)
+    total = kol1.number_input(
+        "Total pertemuan dalam satu semester",
+        min_value=1,
+        max_value=40,
+        value=16,
+        step=1,
+        help="Biasanya 14 atau 16 pertemuan.",
     )
-    hadir = st.number_input(
-        "Jumlah pertemuan hadir", min_value=0, max_value=int(total),
-        value=min(14, int(total)), step=1,
-        help="Jumlah pertemuan yang benar-benar kamu hadiri."
+    total = int(total)
+
+    berlangsung = kol2.number_input(
+        "Pertemuan yang sudah berlangsung",
+        min_value=1,
+        max_value=total,
+        value=min(10, total),
+        step=1,
+        help="Jumlah pertemuan yang sudah terlaksana sampai hari ini.",
     )
-    syarat = st.number_input(
-        "Minimal persentase kehadiran untuk ikut UAS (%)",
-        min_value=1, max_value=100, value=75, step=1,
-        help="Sesuaikan dengan ketentuan dosen atau kampus."
+    berlangsung = int(berlangsung)
+
+    kol3, kol4 = st.columns(2)
+    hadir = kol3.number_input(
+        "Jumlah pertemuan yang sudah dihadiri",
+        min_value=0,
+        max_value=berlangsung,
+        value=min(8, berlangsung),
+        step=1,
     )
-    hitung = st.button("✦ Hitung Persentase Kehadiran", use_container_width=True)
+    hadir = int(hadir)
 
-# HASIL
-if hitung:
-    total_int = int(total)
-    hadir_int = int(hadir)
-    syarat_int = int(syarat)
+    tgl_uas = kol4.date_input(
+        "Tanggal pelaksanaan UAS",
+        value=hari_ini_wib() + timedelta(days=30),
+        format="DD/MM/YYYY",
+    )
 
-    tidak_hadir = total_int - hadir_int
-    persentase = (hadir_int / total_int) * 100
+    syarat = st.slider(
+        "Batas minimal kehadiran untuk ikut UAS (%)",
+        min_value=0,
+        max_value=100,
+        value=75,
+        step=1,
+    )
+    syarat = int(syarat)
 
-    # Pembulatan ke atas agar jumlah minimal hadir benar-benar memenuhi syarat.
-    minimal_hadir = math.ceil(total_int * syarat_int / 100)
-    maksimal_absen = total_int - minimal_hadir
-    memenuhi = persentase >= syarat_int
+# =====================================================================
+# 2. Countdown menuju UAS
+# =====================================================================
+st.subheader("⏳ Countdown Menuju UAS")
 
-    st.markdown('<div class="section-heading">📊 Hasil Perhitungan</div>', unsafe_allow_html=True)
+hari_ini = hari_ini_wib()
+selisih = (tgl_uas - hari_ini).days
+
+with st.container(border=True):
+    cd1, cd2 = st.columns(2)
+    if selisih > 0:
+        cd1.metric("Sisa waktu", f"{selisih} hari")
+    elif selisih == 0:
+        cd1.metric("Sisa waktu", "Hari H!")
+    else:
+        cd1.metric("Sisa waktu", "Sudah lewat")
+    cd2.metric("Tanggal UAS", tanggal_singkat(tgl_uas))
+
+    if selisih > 7:
+        minggu, hari_sisa = divmod(selisih, 7)
+        st.info(
+            f"⏳ UAS **{nama_mk}** tinggal **{selisih} hari** lagi "
+            f"({minggu} minggu {hari_sisa} hari), yaitu pada "
+            f"{tanggal_lengkap(tgl_uas)}."
+        )
+    elif selisih > 0:
+        st.warning(
+            f"⏰ UAS **{nama_mk}** tinggal **{selisih} hari** lagi "
+            f"({tanggal_lengkap(tgl_uas)}). Saatnya persiapan serius!"
+        )
+    elif selisih == 0:
+        st.warning(
+            f"🔔 Hari ini adalah **hari UAS** {nama_mk}! "
+            "Semangat dan semoga lancar mengerjakan."
+        )
+    else:
+        st.error(
+            f"📅 UAS **{nama_mk}** sudah lewat **{abs(selisih)} hari** yang lalu "
+            f"({tanggal_lengkap(tgl_uas)})."
+        )
+
+# =====================================================================
+# 3. Perhitungan dan evaluasi kehadiran
+# =====================================================================
+tidak_hadir = berlangsung - hadir
+sisa = total - berlangsung  # pertemuan yang belum berlangsung
+persen = hadir / total * 100  # persentase terhadap total pertemuan semester
+persen_maks = (hadir + sisa) / total * 100  # jika hadir di semua sisa pertemuan
+min_hadir = (syarat * total + 99) // 100  # pembulatan ke atas tanpa float
+kurang = max(0, min_hadir - hadir)  # pertemuan lagi yang harus dihadiri
+kuota_absen = min(sisa, max(0, total - min_hadir - tidak_hadir))
+memenuhi = hadir >= min_hadir
+
+st.subheader("📊 Evaluasi Kehadiran")
+
+with st.container(border=True):
+    st.markdown(f"**{nama_mk}**")
 
     m1, m2, m3 = st.columns(3)
-    m1.metric("Persentase Hadir", f"{persentase:.2f}%")
-    m2.metric("Total Hadir", f"{hadir_int} kali")
-    m3.metric("Tidak Hadir", f"{tidak_hadir} kali")
+    m1.metric(
+        "Persentase kehadiran",
+        f"{persen:.1f}%",
+        delta=f"{persen - syarat:+.1f}% dari batas",
+    )
+    m2.metric("Hadir", f"{hadir}/{total}")
+    m3.metric("Tidak hadir", f"{tidak_hadir}")
 
-    st.progress(min(persentase / 100, 1.0), text=f"Persentase kehadiran: {persentase:.2f}%")
+    n1, n2, n3 = st.columns(3)
+    n1.metric("Minimal hadir", f"{min_hadir}")
+    n2.metric("Masih perlu hadir", f"{kurang}")
+    n3.metric("Sisa kuota absen", f"{kuota_absen}")
+
+    st.caption("Semua angka di atas dalam satuan pertemuan, kecuali persentase.")
+
+    st.progress(
+        min(persen / 100, 1.0),
+        text=f"Kehadiran {persen:.1f}% dari batas minimal {syarat}%",
+    )
 
     if memenuhi:
-        st.markdown(
-            f'<div class="status-good"><div class="status-title">✅ Memenuhi Syarat Mengikuti UAS</div>'
-            f'Kehadiran kamu sebesar <b>{persentase:.2f}%</b> sudah mencapai batas minimal '
-            f'<b>{syarat_int}%</b>. Pertahankan kehadiranmu!</div>',
-            unsafe_allow_html=True
+        st.success(
+            f"✅ **MEMENUHI SYARAT** ikut UAS. Kehadiranmu {persen:.1f}% "
+            f"(batas minimal {syarat}%)."
         )
-        st.balloons()
+        if sisa > 0:
+            st.info(
+                f"Sisa kuota boleh tidak hadir: **{kuota_absen} pertemuan** "
+                f"dari {sisa} pertemuan yang belum berlangsung."
+            )
+    elif kurang <= sisa:
+        st.warning(
+            f"⚠️ **BELUM MEMENUHI SYARAT** ({persen:.1f}% dari batas {syarat}%). "
+            f"Kamu masih perlu hadir minimal **{kurang} pertemuan lagi** "
+            f"dari {sisa} pertemuan yang tersisa."
+        )
+        if kuota_absen == 0:
+            st.info("Kamu sudah tidak boleh absen lagi di sisa pertemuan.")
+        else:
+            st.info(
+                f"Sisa kuota boleh tidak hadir: **{kuota_absen} pertemuan**."
+            )
     else:
-        kurang = minimal_hadir - hadir_int
-        st.markdown(
-            f'<div class="status-bad"><div class="status-title">⚠️ Belum Memenuhi Syarat UAS</div>'
-            f'Kehadiran kamu sebesar <b>{persentase:.2f}%</b>, masih di bawah batas minimal '
-            f'<b>{syarat_int}%</b>. Berdasarkan total pertemuan ini, kamu perlu hadir '
-            f'<b>{kurang} kali lagi</b> untuk mencapai batas minimal.</div>',
-            unsafe_allow_html=True
+        if sisa == 0:
+            detail = "Semua pertemuan sudah berlangsung."
+        else:
+            detail = (
+                f"Walau hadir di semua {sisa} pertemuan yang tersisa, "
+                f"kehadiran maksimalmu hanya {persen_maks:.1f}%."
+            )
+        st.error(
+            f"❌ **TIDAK MEMENUHI SYARAT**. {detail} "
+            "Segera konsultasikan dengan dosen atau bagian akademik."
         )
 
-    st.markdown('<div class="section-heading">📈 Grafik Kehadiran</div>', unsafe_allow_html=True)
-    chart_data = pd.DataFrame(
-        {"Jumlah Pertemuan": [hadir_int, tidak_hadir]},
-        index=["Hadir", "Tidak hadir"]
+    st.progress(
+        berlangsung / total,
+        text=f"Progres semester: {berlangsung} dari {total} pertemuan",
     )
-    st.bar_chart(chart_data, color="#D7B653", height=230)
 
-    st.markdown('<div class="section-heading">💡 Ringkasan Batas Kehadiran</div>', unsafe_allow_html=True)
-    r1, r2 = st.columns(2)
-    r1.metric("Minimal harus hadir", f"{minimal_hadir} kali")
-    r2.metric("Maksimal boleh absen", f"{maksimal_absen} kali")
-
-    st.info(
-        f"Rumus: ({hadir_int} ÷ {total_int}) × 100 = {persentase:.2f}%. "
-        f"Dengan syarat minimal {syarat_int}%, kamu perlu hadir setidaknya "
-        f"{minimal_hadir} dari {total_int} pertemuan."
+with st.expander("Lihat rincian perhitungan"):
+    st.write(f"- Persentase kehadiran = {hadir} / {total} x 100 = **{persen:.1f}%**")
+    st.write(f"- Tidak hadir = {berlangsung} - {hadir} = **{tidak_hadir}** pertemuan")
+    st.write(f"- Pertemuan tersisa = {total} - {berlangsung} = **{sisa}** pertemuan")
+    st.write(
+        f"- Minimal hadir = {syarat}% x {total} (dibulatkan ke atas) "
+        f"= **{min_hadir}** pertemuan"
     )
-else:
-    st.markdown("""
-    <div class="result-panel">
-      <div style="font-size:29px;">📊 ✨</div>
-      <div style="font-size:17px;font-weight:800;color:#F2D477;margin:6px 0;">Siap cek kehadiranmu?</div>
-      <div style="font-size:12px;color:#C5BFAF;line-height:1.65;">
-        Masukkan data perkuliahan, lalu tekan tombol hitung untuk melihat persentase,
-        grafik kehadiran, dan status kelayakan mengikuti UAS.
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.write(f"- Masih perlu hadir = {min_hadir} - {hadir} = **{kurang}** pertemuan")
+    st.write(f"- Kehadiran maksimal jika hadir terus = **{persen_maks:.1f}%**")
 
-# PANDUAN
-with st.expander("📖 Cara Menggunakan Aplikasi"):
-    st.markdown("""
-    1. Masukkan total pertemuan kuliah.
-    2. Masukkan jumlah pertemuan saat kamu hadir.
-    3. Masukkan minimal persentase kehadiran sesuai aturan kampus atau dosen.
-    4. Tekan tombol **Hitung Persentase Kehadiran**.
-    5. Lihat hasil persentase, grafik, dan status syarat mengikuti UAS.
-
-    **Rumus perhitungan:**
-    - Persentase Kehadiran = (Jumlah Hadir ÷ Total Pertemuan) × 100%
-    - Minimal Jumlah Hadir = pembulatan ke atas dari (Total Pertemuan × Syarat ÷ 100)
-    - Maksimal Tidak Hadir = Total Pertemuan − Minimal Jumlah Hadir
-    """)
-
-st.markdown("""
-<div class="footer">
-  Attendly • Aplikasi PTI Nomor 38<br>
-  Dibuat untuk membantu menghitung persentase kehadiran mahasiswa. 🎓
-</div>
-""", unsafe_allow_html=True)
+st.caption(
+    "Aturan batas kehadiran bisa berbeda di tiap kampus atau dosen. "
+    "Pastikan kembali ke aturan resmi kampusmu."
+    )
+    
